@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Tulis Huruf</title>
 <meta name="claude:search" content="Web app latihan menulis huruf dengan grid huruf Basic Latin: huruf besar, huruf kecil, angka, dan tanda baca. Klik satu huruf untuk membuka lembar tulis dengan garis bantu dan bayangan huruf tipis, lalu tulis dengan kuas monoline memakai jari, Apple Pencil, stylus, atau mouse. Ada undo, redo, dan tombol hapus semua, dioptimalkan untuk iPad dan tablet. Mirip buku latihan menulis atau handwriting practice sheet.">
 <meta name="theme-color" content="#ffd23f">
@@ -16,8 +16,11 @@
 /* always light, like paper; plain tokens (no light-dark(), which older iPadOS Safari lacks) */
 :root{color-scheme:light;--bg:#fff8e1;--band:#ffd23f;--ink:#1d1a2f;--soft:#5e5a73;--card:#ffffff;--line:#e9e2c8;--ghost:#d9d4e6;--track:rgba(255,255,255,.35);--accent:#ff5a36;--done:#2f6df6;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Andika,system-ui,sans-serif;overflow-x:clip}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;touch-action:pan-y;overscroll-behavior:none}
+/* app feel: no text selection, no long-press callout, no double-tap zoom, no rubber-band */
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.writing,html.writing body{position:fixed;inset:0;overflow:hidden;touch-action:none}
+body{margin:0;overscroll-behavior:none;background:var(--bg);color:var(--ink);font:16px/1.55 Andika,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.btn,.seg button{font-family:Fredoka,Andika,system-ui,sans-serif}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--ink);background:var(--card);font-weight:600;font-size:15px;transition:transform .08s}
@@ -284,11 +287,16 @@ live.addEventListener('pointercancel',e=>{if(e.pointerId===active)cancelStroke()
 const block=e=>{if(e.cancelable&&!e.target.closest('#toast'))e.preventDefault()};
 $('sheet').addEventListener('touchstart',block,{passive:false});
 $('sheet').addEventListener('touchmove',block,{passive:false});
-$('writer').addEventListener('gesturestart',block);
-$('writer').addEventListener('contextmenu',block);
+// whole app: no pinch-zoom (Safari gesture events + multi-finger touchmove), no long-press menu
+for(const t of ['gesturestart','gesturechange','gestureend'])document.addEventListener(t,block,{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||cur)block(e)},{passive:false});
+document.addEventListener('contextmenu',block);
+// no double-tap zoom anywhere
+let lastTap=0;
+document.addEventListener('touchend',e=>{const n=e.timeStamp;if(n-lastTap<350&&e.cancelable&&!e.target.closest('button'))e.preventDefault();lastTap=n},{passive:false});
 
 function openGlyph(c){
-  cur=c;cancelStroke();$('home').hidden=true;$('writer').hidden=false;
+  if(!cur)homeY=scrollY;cur=c;document.documentElement.classList.add('writing');cancelStroke();$('home').hidden=true;$('writer').hidden=false;
   const label=/[A-Z]/.test(c)?'Huruf besar':/[a-z]/.test(c)?'Huruf kecil':/[0-9]/.test(c)?'Angka':'Simbol';
   const t=$('gtitle');t.textContent=`${label} ${c}`;
   const sm=document.createElement('small');sm.textContent='U+'+hex(c).slice(1);t.append(sm);
@@ -296,7 +304,8 @@ function openGlyph(c){
   document.title=`Tulis ${c} · Tulis Huruf`;
   sizeCanvas();sync();
 }
-function showHome(){cur=null;cancelStroke();$('writer').hidden=true;$('home').hidden=false;document.title='Tulis Huruf';renderHome()}
+let homeY=0;
+function showHome(){cur=null;document.documentElement.classList.remove('writing');cancelStroke();$('writer').hidden=true;$('home').hidden=false;document.title='Tulis Huruf';renderHome();scrollTo(0,homeY)}
 function route(){const c=byHex(location.hash.slice(1));c?openGlyph(c):showHome()}
 const step=d=>{const i=ORDER.indexOf(cur)+d;if(ORDER[i])location.replace('#'+hex(ORDER[i]))};
 
