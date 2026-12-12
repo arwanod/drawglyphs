@@ -200,7 +200,7 @@ function renderHome(){
 $('groups').addEventListener('click',e=>{const t=e.target.closest('.tile');if(t)location.hash=t.dataset.c});
 
 // writer: base canvas (guides, ghost, saved strokes) + live canvas (stroke in progress)
-const base=$('base'),bx=base.getContext('2d'),live=$('live'),lx=live.getContext('2d',{desynchronized:true})||live.getContext('2d');
+const base=$('base'),bx=base.getContext('2d'),live=$('live'),lx=live.getContext('2d');
 let cur=null,hist={},drawing=null,raf=0,ink='#000';
 const H=()=>hist[cur]||(hist[cur]={u:[],r:[]});
 const strokes=()=>data.g[cur]||[];
