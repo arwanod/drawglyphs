@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tulis Huruf</title>
+<meta name="claude:search" content="Web app latihan menulis huruf dengan grid huruf Basic Latin: huruf besar, huruf kecil, angka, dan tanda baca. Klik satu huruf untuk membuka lembar tulis dengan garis bantu dan bayangan huruf tipis, lalu tulis dengan kuas monoline memakai jari, stylus, atau mouse. Ada undo, redo, dan tombol hapus semua. Mirip buku latihan menulis atau handwriting practice sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8e1,#15132a);--band:light-dark(#ffd23f,#2b2659);--ink:light-dark(#1d1a2f,#f4f1ff);--soft:light-dark(#5e5a73,#b9b4d6);--card:light-dark(#ffffff,#211e3d);--line:light-dark(#e9e2c8,#3a3563);--ghost:light-dark(#d9d4e6,#4a4478);--accent:#ff5a36;--done:light-dark(#2f6df6,#8fb0ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Andika,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.btn,.seg button{font-family:Fredoka,Andika,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--ink);background:var(--card);font-weight:600;font-size:15px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.warn{background:var(--accent);border-color:var(--accent);color:#fff}
+button:focus-visible{outline:3px solid var(--done);outline-offset:2px}
+.btn svg{width:20px;height:20px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding:28px 0 24px}
+.hero h1{margin:0;font-size:clamp(34px,6vw,52px);line-height:1.05}
+.hero p{margin:6px 0 0;color:var(--ink);opacity:.8;max-width:52ch}
+.meter{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:15px}
+.bar{width:160px;height:10px;border-radius:9px;background:light-dark(#fff3,#0003);border:2px solid var(--ink);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink);width:0}
+</style>
+<main id="home">
+<header><div class="wrap hero">
+  <div>
+    <h1>Tulis Huruf</h1>
+    <p>Pilih satu huruf, lalu tulis di atas bayangannya dengan jari, stylus, atau mouse.</p>
+    <div class="meter"><span class="bar"><i id="pbar"></i></span><span id="ptext">0 dari 94 sudah ditulis</span></div>
+  </div>
+  <button class="btn warn" id="clearAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Hapus semua</button>
+</div></header>
+
+<style>
+.groups{padding:8px 0 48px}
+.groups h2{font-size:22px;margin:28px 0 12px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
+.tile{position:relative;aspect-ratio:1;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:0;overflow:hidden;transition:transform .12s,border-color .12s}
+.tile:hover{transform:translateY(-2px);border-color:var(--ink)}
+.tile svg{position:absolute;inset:0;width:100%;height:100%}
+.tile.has{border-color:var(--done)}
+.tile.has::after{content:"";position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--done)}
+</style>
+<div class="wrap groups" id="groups"></div>
+</main>
+
+<style>
+#writer{min-height:100vh;display:flex;flex-direction:column}
+.top{background:var(--band)}
+.top .wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+.top h2{margin:0 auto 0 4px;font-size:22px;font-weight:600}
+.top small{font-family:Andika,sans-serif;font-weight:400;opacity:.7;font-size:14px;margin-left:6px}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px 16px 28px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;width:100%;max-width:640px}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--card)}
+.seg button{min-height:40px;min-width:44px;padding:0 12px;border:0;background:none;font-weight:600;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sheet{position:relative;width:min(100%,640px,calc(100vh - 220px));min-width:260px;aspect-ratio:1;border-radius:20px;background:var(--card);border:2px solid var(--line);box-shadow:0 10px 0 var(--line);overflow:hidden}
+.sheet canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.hint{font-size:14px;color:var(--soft);text-align:center;margin:0}
+</style>
+<section id="writer" hidden>
+  <div class="top"><div class="wrap">
+    <button class="btn" id="back" aria-label="Kembali ke semua huruf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Semua</button>
+    <h2 id="gtitle">Huruf A</h2>
+    <button class="btn" id="prev" aria-label="Huruf sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="btn" id="next" aria-label="Huruf berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div></div>
+  <div class="stage">
+    <div class="tools">
+      <button class="btn" id="undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>Undo</button>
+      <button class="btn" id="redo" title="Redo (Ctrl+Shift+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg>Redo</button>
+      <div class="seg" id="sizes" role="group" aria-label="Tebal kuas">
+        <button data-s="22" aria-pressed="false">Tipis</button><button data-s="38" aria-pressed="true">Sedang</button><button data-s="58" aria-pressed="false">Tebal</button>
+      </div>
+      <div class="seg"><button id="ghostBtn" aria-pressed="true">Bayangan</button></div>
+      <button class="btn" id="clearOne" title="Hapus tulisan huruf ini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Hapus</button>
+    </div>
+    <div class="sheet" id="sheet"><canvas id="cv"></canvas></div>
+    <p class="hint">Tulisan tersimpan otomatis di browser ini. Pindah huruf dengan tombol panah atau tombol ← → di keyboard.</p>
+  </div>
+</section>
+
+<style>
+.modal{position:fixed;inset:0;background:#0007;display:grid;place-items:center;padding:20px;z-index:9}
+.box{background:var(--card);border-radius:20px;padding:24px;max-width:380px;width:100%;border:2px solid var(--ink)}
+.box h3{margin:0 0 6px;font:600 22px Fredoka,sans-serif}
+.box p{margin:0 0 18px;color:var(--soft)}
+.box div{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+</style>
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="box">
+    <h3 id="mTitle">Hapus semua tulisan?</h3>
+    <p id="mText">Semua huruf yang sudah ditulis akan dikosongkan. Ini tidak bisa dibatalkan.</p>
+    <div><button class="btn" id="mNo">Batal</button><button class="btn warn" id="mYes">Ya, hapus</button></div>
+  </div>
+</div>
+
+<script>
+{
+const CH=[];for(let c=33;c<=126;c++)CH.push(String.fromCharCode(c));
+const GROUPS=[
+  ['Huruf besar',CH.filter(c=>/[A-Z]/.test(c))],
+  ['Huruf kecil',CH.filter(c=>/[a-z]/.test(c))],
+  ['Angka',CH.filter(c=>/[0-9]/.test(c))],
+  ['Tanda baca & simbol',CH.filter(c=>!/[A-Za-z0-9]/.test(c))]
+];
+const ORDER=GROUPS.flatMap(g=>g[1]);
+const KEY='tulis-huruf-v1';
+const V=1000; // virtual sheet units
+let data={size:38,ghost:true,g:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.g)data=Object.assign(data,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
+const hex=c=>'u'+c.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0');
+const byHex=h=>ORDER.find(c=>hex(c)===h);
+const esc=s=>s.replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
+
+// metrics from the placeholder font
+const M={fs:640,base:700,cap:250,xh:420,desc:860};
+function measure(){
+  const c=document.createElement('canvas').getContext('2d');c.font='100px Andika';
+  const h=c.measureText('H').actualBoundingBoxAscent/100||.7;
+  const x=c.measureText('x').actualBoundingBoxAscent/100||.5;
+  const p=c.measureText('p').actualBoundingBoxDescent/100||.22;
+  M.fs=Math.round(440/h);M.base=680;M.cap=M.base-M.fs*h;M.xh=M.base-M.fs*x;M.desc=M.base+M.fs*p;
+}
+
+// stroke path helpers
+function pathD(s){
+  const p=s.p;if(p.length<3)return '';
+  let d=`M${p[0]} ${p[1]}`;const n=p.length/2;
+  for(let i=1;i<n-1;i++){const x=p[i*2],y=p[i*2+1],mx=(x+p[i*2+2])/2,my=(y+p[i*2+3])/2;d+=`Q${x} ${y} ${mx} ${my}`}
+  return d+`L${p[p.length-2]} ${p[p.length-1]}`;
+}
+function drawStroke(ctx,s,k){
+  const p=s.p,n=p.length/2;ctx.lineWidth=s.w*k;
+  if(n===1){ctx.beginPath();ctx.arc(p[0]*k,p[1]*k,s.w*k/2,0,7);ctx.fill();return}
+  ctx.beginPath();ctx.moveTo(p[0]*k,p[1]*k);
+  for(let i=1;i<n-1;i++){const x=p[i*2],y=p[i*2+1];ctx.quadraticCurveTo(x*k,y*k,(x+p[i*2+2])/2*k,(y+p[i*2+3])/2*k)}
+  ctx.lineTo(p[p.length-2]*k,p[p.length-1]*k);ctx.stroke();
+}
+
+// home
+const $=id=>document.getElementById(id);
+function tileSVG(c){
+  const st=data.g[c]||[];
+  const lines=st.map(s=>s.p.length===2?`<circle cx="${s.p[0]}" cy="${s.p[1]}" r="${s.w/2}" fill="var(--ink)"/>`:`<path d="${pathD(s)}" stroke-width="${s.w}"/>`).join('');
+  return `<svg viewBox="0 0 ${V} ${V}" aria-hidden="true"><line x1="80" x2="920" y1="${M.base}" y2="${M.base}" stroke="var(--line)" stroke-width="10"/><text x="500" y="${M.base}" text-anchor="middle" font-family="Andika" font-size="${M.fs}" fill="${st.length?'var(--line)':'var(--ghost)'}">${esc(c)}</text><g fill="none" stroke="var(--ink)" stroke-linecap="round" stroke-linejoin="round">${lines}</g></svg>`;
+}
+function renderHome(){
+  $('groups').innerHTML=GROUPS.map(([name,cs])=>`<h2>${name}</h2><div class="grid">${cs.map(c=>`<button class="tile${(data.g[c]||[]).length?' has':''}" data-c="${hex(c)}" aria-label="Tulis ${esc(c)}">${tileSVG(c)}</button>`).join('')}</div>`).join('');
+  const done=ORDER.filter(c=>(data.g[c]||[]).length).length;
+  $('pbar').style.width=(done/ORDER.length*100)+'%';
+  $('ptext').textContent=`${done} dari ${ORDER.length} sudah ditulis`;
+  $('clearAll').disabled=!done;
+}
+$('groups').addEventListener('click',e=>{const t=e.target.closest('.tile');if(t)location.hash=t.dataset.c});
+
+// writer
+const cv=$('cv'),ctx=cv.getContext('2d');
+let cur=null,hist={},drawing=null,raf=0;
+const H=()=>hist[cur]||(hist[cur]={u:[],r:[]});
+const strokes=()=>data.g[cur]||[];
+function setStrokes(arr){if(arr.length)data.g[cur]=arr;else delete data.g[cur];save()}
+function commit(next){H().u.push(strokes());H().r=[];setStrokes(next);sync()}
+function undo(){const h=H();if(!h.u.length)return;h.r.push(strokes());setStrokes(h.u.pop());sync()}
+function redo(){const h=H();if(!h.r.length)return;h.u.push(strokes());setStrokes(h.r.pop());sync()}
+function sync(){$('undo').disabled=!H().u.length;$('redo').disabled=!H().r.length;$('clearOne').disabled=!strokes().length;draw()}
+
+function sizeCanvas(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);draw()}
+new ResizeObserver(sizeCanvas).observe($('sheet'));
+function draw(){
+  if(!cur)return;
+  const W=cv.width,k=W/V,cs=getComputedStyle(document.body);
+  const line=cs.getPropertyValue('--line'),ghost=cs.getPropertyValue('--ghost'),ink=cs.getPropertyValue('--ink'),acc='#ff5a36';
+  ctx.clearRect(0,0,W,W);
+  // guides
+  const g=(y,c,w,dash)=>{ctx.beginPath();ctx.setLineDash(dash?[14*k,12*k]:[]);ctx.strokeStyle=c;ctx.lineWidth=w*k;ctx.moveTo(40*k,y*k);ctx.lineTo(960*k,y*k);ctx.stroke()};
+  g(M.cap,line,4,false);g(M.xh,line,4,true);g(M.desc,line,4,false);g(M.base,acc,5,false);
+  ctx.setLineDash([]);
+  if(data.ghost){ctx.fillStyle=ghost;ctx.font=`${M.fs*k}px Andika`;ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText(cur,500*k,M.base*k)}
+  ctx.strokeStyle=ink;ctx.fillStyle=ink;ctx.lineCap='round';ctx.lineJoin='round';
+  for(const s of strokes())drawStroke(ctx,s,k);
+  if(drawing)drawStroke(ctx,drawing,k);
+}
+const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+function pt(e){const r=cv.getBoundingClientRect();return[Math.round((e.clientX-r.left)/r.width*V*10)/10,Math.round((e.clientY-r.top)/r.height*V*10)/10]}
+cv.addEventListener('pointerdown',e=>{
+  if(e.button>0)return;e.preventDefault();cv.setPointerCapture(e.pointerId);
+  drawing={w:data.size,p:pt(e)};req();
+});
+cv.addEventListener('pointermove',e=>{
+  if(!drawing)return;
+  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+  for(const ev of evs){const [x,y]=pt(ev),p=drawing.p,lx=p[p.length-2],ly=p[p.length-1];if((x-lx)**2+(y-ly)**2>9)p.push(x,y)}
+  req();
+});
+const end=()=>{if(!drawing)return;const s=drawing;drawing=null;commit([...strokes(),s])};
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+
+function openGlyph(c){
+  cur=c;$('home').hidden=true;$('writer').hidden=false;
+  const label=/[A-Z]/.test(c)?'Huruf besar':/[a-z]/.test(c)?'Huruf kecil':/[0-9]/.test(c)?'Angka':'Simbol';
+  $('gtitle').innerHTML='';$('gtitle').append(`${label} ${c}`);
+  const sm=document.createElement('small');sm.textContent='U+'+hex(c).slice(1);$('gtitle').append(sm);
+  const i=ORDER.indexOf(c);$('prev').disabled=i===0;$('next').disabled=i===ORDER.length-1;
+  document.title=`Tulis ${c} · Tulis Huruf`;
+  sizeCanvas();sync();
+}
+function showHome(){cur=null;$('writer').hidden=true;$('home').hidden=false;document.title='Tulis Huruf';renderHome()}
+function route(){const c=byHex(location.hash.slice(1));c?openGlyph(c):showHome()}
+const step=d=>{const i=ORDER.indexOf(cur)+d;if(ORDER[i])location.replace('#'+hex(ORDER[i]))};
+
+$('back').onclick=()=>{location.hash='home'};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('undo').onclick=undo;$('redo').onclick=redo;
+$('clearOne').onclick=()=>{if(strokes().length)commit([])};
+function paintSizes(){for(const b of $('sizes').children)b.setAttribute('aria-pressed',+b.dataset.s===data.size)}
+$('sizes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;data.size=+b.dataset.s;save();paintSizes()});
+$('ghostBtn').onclick=()=>{data.ghost=!data.ghost;$('ghostBtn').setAttribute('aria-pressed',data.ghost);save();draw()};
+
+// clear all
+const modal=$('modal');
+$('clearAll').onclick=()=>{modal.hidden=false;$('mNo').focus()};
+$('mNo').onclick=()=>{modal.hidden=true};
+$('mYes').onclick=()=>{data.g={};hist={};save();modal.hidden=true;renderHome()};
+modal.addEventListener('click',e=>{if(e.target===modal)modal.hidden=true});
+
+document.addEventListener('keydown',e=>{
+  if(!modal.hidden){if(e.key==='Escape')modal.hidden=true;return}
+  if(!cur)return;
+  const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+  if(mod&&k==='z'){e.preventDefault();e.shiftKey?redo():undo()}
+  else if(mod&&k==='y'){e.preventDefault();redo()}
+  else if(e.key==='ArrowLeft')step(-1);
+  else if(e.key==='ArrowRight')step(1);
+  else if(e.key==='Escape')location.hash='home';
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+paintSizes();$('ghostBtn').setAttribute('aria-pressed',data.ghost);
+addEventListener('hashchange',route);
+route();
+document.fonts.load('100px Andika').then(()=>{measure();cur?draw():renderHome()}).catch(()=>{});
+}
+</script>
+</body>
+</html>
